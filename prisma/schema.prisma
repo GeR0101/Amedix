@@ -1,0 +1,410 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./amedix.db"
+}
+
+// ─────────────────────────────────────────
+// AUTH
+// ─────────────────────────────────────────
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  kuerzel       String   @unique
+  passwordHash  String?
+  rolle         String   @default("ARZT")
+  totpSecret    String?
+  totpAktiv     Boolean  @default(false)
+  aktiv         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  eintraege             Eintrag[]
+  auditLogs             AuditLog[]
+  imapKonfiguration     ImapKonfiguration?
+  kalenderKonfiguration KalenderKonfiguration?
+
+  @@map("users")
+}
+
+// ─────────────────────────────────────────
+// KERN-DATEN
+// ─────────────────────────────────────────
+
+model Firma {
+  id                   String    @id @default(cuid())
+  name                 String
+  kurzname             String?
+  strasse              String?
+  plz                  String?
+  ort                  String?
+  land                 String    @default("AT")
+  uid                  String?
+  branche              String?
+  mitarbeiterAnzahl    Int?
+  logoUrl              String?
+
+  status               String    @default("AKTIV")
+  vertragsdatum        DateTime?
+  betreuungBeginn      DateTime?
+  kuendigungFristMonate Int      @default(3)
+
+  pauschalmodell       Boolean   @default(false)
+  jahresPauschaleNetto Float?
+  stundensatzAmed      Float     @default(155)
+  stundensatzAfa       Float     @default(100)
+  offSiteAnteilProzent Int       @default(25)
+  ustPflichtigAnteil   Float     @default(0.90)
+
+  praeventionszeitAmed Float     @default(0)
+  praeventionszeitAfa  Float     @default(0)
+
+  layout               String    @default("standard")
+  coverBildUrl         String?
+
+  aktiv                Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  personen       Person[]
+  eintraege      Eintrag[]
+  massnahmen     Massnahme[]
+  vertraege      Vertrag[]
+  rechnungen     Rechnung[]
+  stundenkonten  Stundenkonto[]
+  wiedervorlagen Wiedervorlage[]
+  unfaelle       Arbeitsunfall[]
+
+  @@map("firmen")
+}
+
+model Person {
+  id         String    @id @default(cuid())
+  firmaId    String
+  firma      Firma     @relation(fields: [firmaId], references: [id], onDelete: Cascade)
+
+  vorname    String
+  nachname   String
+  email      String?
+  telefon    String?
+  funktion   String?
+  aliaseJson String    @default("[]")  // JSON-String: ["Alias1","Alias2"]
+  ersthelfer Boolean   @default(false)
+  ehAblauf   DateTime?
+
+  aktiv      Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@map("personen")
+}
+
+// ─────────────────────────────────────────
+// EINTRÄGE — SINGLE SOURCE OF TRUTH
+// ─────────────────────────────────────────
+
+model Eintrag {
+  id             String   @id @default(cuid())
+  firmaId        String
+  firma          Firma    @relation(fields: [firmaId], references: [id])
+  autorId        String
+  autor          User     @relation(fields: [autorId], references: [id])
+
+  datum          DateTime
+  zeitVon        DateTime?
+  zeitBis        DateTime?
+  stundenAmed    Float    @default(0)
+  stundenAfa     Float    @default(0)
+
+  typ            String
+  ort            String?
+  beschreibung   String?
+  chatInputRaw   String?
+  anwesendeJson  String   @default("[]")  // JSON-String
+
+  quelle         String   @default("CHAT")
+  kiKonfidenz    Float?
+  freigegeben    Boolean  @default(false)
+
+  aktiv          Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  massnahmen      Massnahme[]
+  fotos           Foto[]
+  rechnungsposten RechnungsPosten[]
+
+  @@map("eintraege")
+}
+
+// ─────────────────────────────────────────
+// MAẞNAHMEN
+// ─────────────────────────────────────────
+
+model Massnahme {
+  id             String    @id @default(cuid())
+  firmaId        String
+  firma          Firma     @relation(fields: [firmaId], references: [id])
+  eintragId      String?
+  eintrag        Eintrag?  @relation(fields: [eintragId], references: [id])
+
+  titel          String
+  beschreibung   String?
+  prioritaet     String    @default("MITTEL")
+  status         String    @default("OFFEN")
+  faellig        DateTime?
+  abgeschlossen  DateTime?
+  verantwortlich String?
+
+  aktiv          Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  wiedervorlagen Wiedervorlage[]
+
+  @@map("massnahmen")
+}
+
+// ─────────────────────────────────────────
+// WIEDERVORLAGE
+// ─────────────────────────────────────────
+
+model Wiedervorlage {
+  id          String    @id @default(cuid())
+  firmaId     String?
+  firma       Firma?    @relation(fields: [firmaId], references: [id])
+  massnahmeId String?
+  massnahme   Massnahme? @relation(fields: [massnahmeId], references: [id])
+
+  typ         String
+  titel       String
+  faellig     DateTime
+  erledigt    Boolean   @default(false)
+  erledigtAm  DateTime?
+  notiz       String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("wiedervorlagen")
+}
+
+// ─────────────────────────────────────────
+// FOTOS
+// ─────────────────────────────────────────
+
+model Foto {
+  id              String   @id @default(cuid())
+  eintragId       String
+  eintrag         Eintrag  @relation(fields: [eintragId], references: [id])
+
+  dateiname       String
+  originalUrl     String
+  geschwärzteUrl  String?
+  geschwärzt      Boolean  @default(false)
+  beschriftung    String?
+  reihenfolge     Int      @default(0)
+
+  createdAt       DateTime @default(now())
+
+  @@map("fotos")
+}
+
+// ─────────────────────────────────────────
+// RECHNUNGEN & FINANZEN
+// ─────────────────────────────────────────
+
+model Rechnung {
+  id                     String    @id @default(cuid())
+  firmaId                String
+  firma                  Firma     @relation(fields: [firmaId], references: [id])
+
+  rechnungsnummer        String?   @unique
+  monat                  Int
+  jahr                   Int
+  status                 String    @default("ENTWURF")
+
+  summeNettoUstPflichtig Float     @default(0)
+  summeNettoUstFrei      Float     @default(0)
+  ustBetrag              Float     @default(0)
+  brutto                 Float     @default(0)
+
+  ausstelldatum          DateTime?
+  faelligkeit            DateTime?
+  bezahltAm              DateTime?
+
+  pdfUrl                 String?
+  notiz                  String?
+
+  aktiv                  Boolean   @default(true)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  posten                 RechnungsPosten[]
+
+  @@unique([firmaId, monat, jahr])
+  @@map("rechnungen")
+}
+
+model RechnungsPosten {
+  id           String   @id @default(cuid())
+  rechnungId   String
+  rechnung     Rechnung @relation(fields: [rechnungId], references: [id], onDelete: Cascade)
+  eintragId    String?
+  eintrag      Eintrag? @relation(fields: [eintragId], references: [id])
+
+  datum        DateTime
+  beschreibung String
+  stunden      Float
+  stundensatz  Float
+  betrag       Float
+  offSite      Boolean  @default(false)
+
+  createdAt    DateTime @default(now())
+
+  @@map("rechnungsposten")
+}
+
+// ─────────────────────────────────────────
+// VERTRÄGE
+// ─────────────────────────────────────────
+
+model Vertrag {
+  id              String    @id @default(cuid())
+  firmaId         String
+  firma           Firma     @relation(fields: [firmaId], references: [id])
+
+  typ             String
+  version         Int       @default(1)
+  dateiUrl        String?
+  unterzeichnet   Boolean   @default(false)
+  unterzeichnetAm DateTime?
+  gueltigAb       DateTime?
+  gueltigBis      DateTime?
+  notiz           String?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("vertraege")
+}
+
+// ─────────────────────────────────────────
+// PRÄVENTIONSZEIT-KONTEN
+// ─────────────────────────────────────────
+
+model Stundenkonto {
+  id       String   @id @default(cuid())
+  firmaId  String
+  firma    Firma    @relation(fields: [firmaId], references: [id])
+
+  jahr     Int
+  sollAmed Float    @default(0)
+  sollAfa  Float    @default(0)
+  istAmed  Float    @default(0)
+  istAfa   Float    @default(0)
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([firmaId, jahr])
+  @@map("stundenkonten")
+}
+
+// ─────────────────────────────────────────
+// ARBEITSUNFÄLLE
+// ─────────────────────────────────────────
+
+model Arbeitsunfall {
+  id          String   @id @default(cuid())
+  firmaId     String?
+  firma       Firma?   @relation(fields: [firmaId], references: [id])
+
+  datum       DateTime @default(now())
+  beschreibung String
+  person      String?   // Name/Kontakt des Betroffenen
+  mailVon     String?   // Absender-E-Mail
+  mailBetreff String?   // Betreff der E-Mail
+  mailUid     String?  @unique  // IMAP UID — verhindert Duplikate
+
+  status      String   @default("GEMELDET")   // GEMELDET | UNTERSUCHT | ABGESCHLOSSEN
+  notiz       String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("arbeitsunfaelle")
+}
+
+// ─────────────────────────────────────────
+// INTEGRATIONEN
+// ─────────────────────────────────────────
+
+model ImapKonfiguration {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id])
+
+  imapHost     String
+  imapPort     Int      @default(993)
+  imapSsl      Boolean  @default(true)
+  imapUser     String
+  imapPassword String
+
+  smtpHost     String
+  smtpPort     Int      @default(587)
+  smtpSsl      Boolean  @default(false)
+  smtpUser     String
+  smtpPassword String
+  fromName     String?
+  fromEmail    String?
+
+  aktiv        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("imap_konfigurationen")
+}
+
+model KalenderKonfiguration {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id])
+
+  typ            String   @default("CALDAV")
+  caldavUrl      String?
+  caldavUser     String?
+  caldavPassword String?
+
+  aktiv          Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("kalender_konfigurationen")
+}
+
+// ─────────────────────────────────────────
+// AUDIT LOG
+// ─────────────────────────────────────────
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+
+  aktion      String
+  tabelle     String
+  datensatzId String?
+  alterWert   String?
+  neuerWert   String?
+  ip          String?
+  userAgent   String?
+
+  createdAt   DateTime @default(now())
+
+  @@map("audit_logs")
+}

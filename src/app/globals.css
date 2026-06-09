@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  /* Amedix Design System */
+  --color-primary: #2D9A6B;
+  --color-primary-hover: #1D7450;
+  --color-primary-light: rgba(45, 154, 107, 0.1);
+
+  --color-neutral: #6B7280;
+  --color-neutral-dark: #111827;
+  --color-neutral-border: #E5E7EB;
+  --color-neutral-bg: #F5F6FA;
+  --color-neutral-placeholder: #9CA3AF;
+
+  --color-status-warning: #BA7517;
+  --color-status-error: #A32D2D;
+  --color-status-success: #639922;
+  --color-status-info: #185FA5;
+
+  --color-dark-bg: #1a1a1a;
+  --color-dark-card: #2a2a2a;
+  --color-dark-text: #e0dfd8;
+  --color-dark-border: #3d3d3a;
+
+  --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-family-mono: "SF Mono", "Courier New", monospace;
+
+  /* Font sizes → text-h1, text-h2, text-h3 utilities */
+  --font-size-h1: 26px;
+  --font-size-h2: 18px;
+  --font-size-h3: 15px;
+
+  --radius-btn: 8px;
+  --radius-card: 14px;
+
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.06);
+  --shadow-card-hover: 0 6px 24px rgba(0, 0, 0, 0.1);
+  --shadow-btn: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --shadow-focus: 0 0 0 3px rgba(45, 154, 107, 0.15);
+
+  --max-width-app: 1200px;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-neutral-bg);
+    color: var(--color-neutral-dark);
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1 { font-size: 26px; font-weight: 700; }
+  h2 { font-size: 18px; font-weight: 600; }
+  h3 { font-size: 15px; font-weight: 600; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #D3D1C7; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #B4B2A9; }
+
+  :focus-visible {
+    outline: 2px solid #2D9A6B;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .text-mono {
+    font-family: "SF Mono", "Courier New", monospace;
+    font-size: 14px;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-enter {
+  animation: fadeIn 200ms ease-out;
+}

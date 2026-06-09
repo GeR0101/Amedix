@@ -1,0 +1,77 @@
+import type { Config } from 'tailwindcss'
+
+const config: Config = {
+  darkMode: 'class',
+  content: [
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
+  theme: {
+    extend: {
+      colors: {
+        // Amedix Design System (Design Brief exakt)
+        primary: {
+          DEFAULT: '#2D9A6B',
+          hover: '#1D7450',
+          light: 'rgba(45,154,107,0.1)',
+        },
+        neutral: {
+          DEFAULT: '#5F5E5A',
+          dark: '#3d3d3a',
+          border: '#D3D1C7',
+          bg: '#F1EFE8',
+          placeholder: '#888780',
+        },
+        status: {
+          warning: '#BA7517',
+          error: '#A32D2D',
+          success: '#639922',
+          info: '#185FA5',
+        },
+        dark: {
+          bg: '#1a1a1a',
+          card: '#2a2a2a',
+          text: '#e0dfd8',
+          border: '#3d3d3a',
+        },
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['SF Mono', 'Courier New', 'monospace'],
+      },
+      fontSize: {
+        'h1': ['22px', { fontWeight: '600' }],
+        'h2': ['18px', { fontWeight: '600' }],
+        'h3': ['16px', { fontWeight: '600' }],
+        'body': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'mono': ['14px', { fontFamily: 'mono' }],
+      },
+      spacing: {
+        '2': '2px',
+        '4': '4px',
+        '8': '8px',
+        '12': '12px',
+        '16': '16px',
+        '24': '24px',
+        '32': '32px',
+      },
+      borderRadius: {
+        'btn': '6px',
+        'card': '8px',
+      },
+      boxShadow: {
+        'card': '0 1px 3px rgba(0,0,0,0.08)',
+        'card-hover': '0 2px 8px rgba(0,0,0,0.12)',
+        'btn': '0 2px 4px rgba(0,0,0,0.1)',
+        'focus': '0 0 0 3px rgba(45,154,107,0.1)',
+      },
+      maxWidth: {
+        'app': '1200px',
+      },
+    },
+  },
+  plugins: [],
+}
+
+export default config
